@@ -1,0 +1,51 @@
+# herdr — Evangelion UI template: MONO (chroma removed)
+# Palette from Evangelion UI (https://www.ff.bio/ui/evangelion, MIT licensed).
+# Merge into ~/.config/herdr/config.toml, then: herdr server reload-config
+# Written against herdr docs 0.9.5.
+
+[theme]
+name = "catppuccin"          # base; every token below overrides it
+auto_switch = false          # these are dark-only looks
+
+[theme.custom]
+panel_bg      = "#0a0a0a"
+sidebar_bg    = "#171717"
+surface_dim   = "#171717"
+surface0      = "#171717"
+surface1      = "#262626"
+overlay0      = "#5c5c5c"
+overlay1      = "#a3a3a3"
+text          = "#fafafa"
+subtext0      = "#a3a3a3"
+accent        = "#e5e5e5"
+peach         = "#d4d4d4"
+yellow        = "#d4d4d4"
+green         = "#bdbdbd"
+red           = "#e0361c"
+blue          = "#8a8a8a"
+teal          = "#9e9e9e"
+mauve         = "#b0b0b0"
+active_row_bg = "#222222"
+selection_bg  = "#2e2e2e"
+
+[ui]
+accent = "#e5e5e5"              # borders, highlights, navigation
+pane_borders = "always"      # boxed panels, like the source's cards
+pane_outer_borders = true
+pane_gaps = true
+status_indicators = "symbols"
+show_agent_labels_on_pane_borders = true
+tab_bar_position = "top"
+tab_bar_right = [
+  { type = "text", text = "MONO" },
+  { type = "hostname" },
+  { type = "datetime", format = "%H:%M:%S" },
+]
+tab_bar_right_separator = " // "
+window_title = "{hostname} :: {workspace}"
+
+[ui.sidebar.agents]
+rows = [
+  ["state_icon", { token = "workspace", fg = "#fafafa", bold = true }, "tab"],
+  [{ token = "state_text", fg = "#a3a3a3", rules = [{ equals = "blocked", fg = "#e0361c", bold = true }, { equals = "working", fg = "#e5e5e5" }, { equals = "done",    fg = "#bdbdbd" }] }, { token = "agent", fg = "#a3a3a3" }],
+]

@@ -1,0 +1,33 @@
+{
+  "id": "root",
+  "type": "column",
+  "title": "Evangelion",
+  "preview": "layouts/evangelion.svg",
+  "theme": "evangelion",
+  "font": "Share Tech Mono",
+  "font_size": 14,
+  "ui_font": "Barlow Condensed",
+  "terminal_padding": [8, 6],
+  "titlebar": "none",
+  "traffic_lights": [14, 13],
+  "background": "canvas",
+  "children": [
+    { "id": "bar", "type": "block", "size": { "px": 40 }, "window_drag": true,
+      "content": { "mod": "evangelion", "props": { "role": "bar" } } },
+    { "id": "body", "type": "row",
+      "children": [
+        { "id": "sidebar", "type": "block", "size": { "px": 250 }, "min": 44, "max": 420,
+          "content": { "mod": "evangelion", "props": { "role": "side" } } },
+        { "id": "main", "type": "block", "padding": 6, "background": "background",
+          "content": { "tab": "active",
+            "pane": {
+              "gap": 6, "radius": 0, "background": "background", "lone": true, "veil": 0.25,
+              "border": { "width": 1, "color": "border" },
+              "focus": { "width": 1, "color": "accent" },
+              "header": { "content": { "mod": "evangelion", "props": { "role": "pane" } },
+                          "height": 24, "position": "top", "reveal": "always" } } } }
+      ] },
+    { "id": "foot", "type": "block", "size": { "px": 26 },
+      "content": { "mod": "evangelion", "props": { "role": "foot" } } }
+  ]
+}

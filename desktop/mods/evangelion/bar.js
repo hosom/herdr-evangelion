@@ -1,0 +1,90 @@
+// Top bar: title, the shown space's tabs as switch plates, agent counts, clock.
+
+import { div } from "gpui-kit";
+import { h_flex } from "gpui-base";
+import { spaces, agents, panes, run, openOverlay, window } from "herdr";
+import { C, F, telop, mono, kanji, state, blink, pad2 } from "./kit.js";
+
+const stop = (_e, cx) => cx.stop_propagation();
+
+export default class Bar {
+  init(_p, cx) {
+    this.now = new Date();
+    // The clock shows minutes, so a 15 s timer is enough.
+    cx.timer.every(15000, (cx) => {
+      const n = new Date();
+      if (n.getMinutes() !== this.now.getMinutes()) { this.now = n; cx.notify(); }
+    });
+  }
+
+  // A tab nobody named shows what runs in it (the agent first).
+  label(c) {
+    if (c.named) return String(c.name);
+    const lead = panes().find((p) => p.tab === c.id && p.program?.agent) ?? panes().find((p) => p.tab === c.id);
+    return lead?.name || lead?.program?.name || "Terminal";
+  }
+
+  tab(c, i) {
+    const on = c.active;
+    const st = c.status ? state(c.status) : null;
+    return h_flex().id(`eva-tab-${c.id}`).h(22).px(8).gap(6).flex_none().items_center()
+      .border(1).border_color(on ? C.amber : C.soft).bg(on ? C.amber : C.surf)
+      .hover((s) => s.border_color(C.amber))
+      .on_mouse_down("left", (e, cx) => { cx.stop_propagation(); if (e.click_count === 2) run("tab.rename", { id: c.id }); })
+      .on_click(() => run("tab.select", { id: c.id }))
+      .child(mono(pad2(i + 1), 11, on ? C.bg : C.amber))
+      .child(div().max_w(160).truncate().font_family(F.telop).font_semibold().text_size(13)
+        .text_color(on ? C.bg : C.ink).child(this.label(c).toUpperCase()))
+      .when(Boolean(st) && c.status !== "idle", (el) => {
+        const dot = div().size(6).bg(on ? C.bg : st.color);
+        return el.child(c.status === "blocked" ? blink(dot) : dot);
+      });
+  }
+
+  render() {
+    const w = window();
+    const lights = w?.platform === "macos" && !w.fullscreen;
+    const space = spaces().find((p) => p.active);
+    const tabs = space?.tabs ?? [];
+    const all = agents();
+    const count = (s) => all.filter((a) => a.status === s).length;
+    const blocked = count("blocked");
+
+    const readout = (s, n) => h_flex().gap(4).items_center()
+      .child(div().size(7).bg(n ? state(s).color : C.dim))
+      .child(mono(pad2(n), 13, n ? state(s).color : C.dim));
+
+    return h_flex().size_full().pl(lights ? 80 : 12).pr(10).gap(10).items_center()
+      .bg(C.bg).border_b(1).border_color(C.line)
+      // Title block.
+      .child(h_flex().flex_none().gap(6).items_center()
+        .child(div().font_family(F.display).text_size(24).line_height("24px").text_color(C.amber).child("HERDR"))
+        .child(div().flex().flex_col()
+          .child(kanji("指揮系統", 10))
+          .child(mono("COMMAND", 8, C.muted))))
+      .child(div().w(1).h(20).bg(C.soft))
+      // Tabs of the shown space.
+      .child(h_flex().id("eva-tabs").flex_1().min_w(0).h_full().gap(4).items_center().overflow_x_scrollbar()
+        .children(tabs.map((c, i) => this.tab(c, i)))
+        .child(div().id("eva-tab-new").h(22).w(22).flex_none().flex().items_center().justify_center()
+          .border(1).border_color(C.soft).text_color(C.amber).hover((s) => s.border_color(C.amber))
+          .on_mouse_down("left", stop)
+          .on_click(() => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 }))
+          .child(mono("+", 14, C.amber))))
+      // Alarm plate when an agent needs you.
+      .when(blocked > 0, (el) => el.child(blink(h_flex().flex_none().h(22).px(8).gap(6).items_center().bg(C.red)
+        .child(kanji("警報", 11, C.bg))
+        .child(telop(`${blocked} need${blocked === 1 ? "s" : ""} you`, 12, C.bg)))))
+      // Counts and clock.
+      .child(h_flex().flex_none().gap(10).items_center()
+        .child(readout("working", count("working")))
+        .child(readout("blocked", blocked))
+        .child(readout("done", count("done")))
+        .child(div().w(1).h(20).bg(C.soft))
+        .child(mono(`${pad2(this.now.getHours())}:${pad2(this.now.getMinutes())}`, 16, C.amber)))
+      .when(w?.buttons, (el) => el
+        .child(div().id("eva-min").px(4).on_mouse_down("left", stop).on_click(() => run("window.minimize")).child(mono("_", 13, C.amber)))
+        .child(div().id("eva-max").px(4).on_mouse_down("left", stop).on_click(() => run("window.maximize")).child(mono("□", 13, C.amber)))
+        .child(div().id("eva-close").px(4).on_mouse_down("left", stop).on_click(() => run("window.close")).child(mono("×", 13, C.red))));
+  }
+}

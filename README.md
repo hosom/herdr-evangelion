@@ -26,3 +26,21 @@ your terminal font to **Share Tech Mono** (Original) or **Geist Mono** (Modern/M
 
 The extra tokens (`peach`, `teal`, `mauve`, `surface1`, `overlay0`) and the row/selection
 backgrounds aren't in the source palette. I derived them to match it.
+
+## Herdr desktop app
+The desktop app doesn't read `config.toml`. It uses a layout, a mod that draws the
+bar, sidebar, pane headers and footer, and JSON themes, all in `~/.config/herdr-app/`.
+
+| Path | What it is |
+|---|---|
+| `desktop/layouts/evangelion.json` + `.svg` | The Evangelion window layout and its preview |
+| `desktop/mods/evangelion/` | The mod that draws the layout's panels, plus its fonts (OFL, licenses included) |
+| `desktop/themes/evangelion.json` | Original. Named like the layout, so Herdr offers it only with that layout |
+| `desktop/themes/evangelion-modern.json` | Modern, available in any layout |
+| `desktop/themes/evangelion-mono.json` | Mono, available in any layout. Terminal ANSI colors are greys too, so red stays reserved for blocked agents |
+
+    cp -R desktop/layouts desktop/mods desktop/themes ~/.config/herdr-app/
+
+Then choose the Evangelion layout, and switch between Original, Modern and Mono from
+Herdr's theme menu. The layout and mod take every color from the active theme, so any
+other theme recolors them too.

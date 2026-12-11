@@ -44,3 +44,20 @@ bar, sidebar, pane headers and footer, and JSON themes, all in `~/.config/herdr-
 Then choose the Evangelion layout, and switch between Original, Modern and Mono from
 Herdr's theme menu. The layout and mod take every color from the active theme, so any
 other theme recolors them too.
+
+### Kit elements in the desktop layout
+- **Emergency hex** (警告板 + 警報閃光): while an agent needs you, a red hexagon warning plate flashes in the top bar on the kit's 500 ms beat. Click it to jump to that agent.
+- **Hex field** (六角場): a honeycomb in the sidebar, one hexagon per agent, coloured by state. Click a hexagon to jump to that agent.
+- **Countdown** (活動限界): a League Gothic readout in each pane header of how long its agent has been working or waiting.
+- **Meter and level bars** (計器, 水位柱): the footer's sync-ratio meter and one vertical level column per agent state.
+
+### Sound effects
+The kit's five Web Audio cues (click, select, confirm, alert, cut) are rendered to MP3 in
+`desktop/mods/evangelion/sfx/` from the kit's exact recipes by `desktop/tools/synth-sfx.py`
+(rebuild: `python3 desktop/tools/synth-sfx.py <out-dir>`, then encode each WAV to MP3 with ffmpeg).
+They play on clicks, tab and space switches, and closes. Turn them off with the footer's **SFX** switch.
+
+To use the confirm and alert cues for Herdr's own "done" and "needs you" alerts, add this to
+`~/.config/herdr-app/settings.json`:
+
+    "sounds": { "enabled": true, "done": "mods/evangelion/sfx/confirm.mp3", "blocked": "mods/evangelion/sfx/alert.mp3" }

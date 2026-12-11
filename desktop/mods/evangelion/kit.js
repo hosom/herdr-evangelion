@@ -1,9 +1,9 @@
 // Shared look for the Evangelion layout. Palette and type follow Evangelion UI
 // (https://www.ff.bio/ui/evangelion, MIT): the "Original" theme's tokens.
 
-import { div } from "gpui-kit";
+import { div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { theme } from "herdr";
+import { theme, playSound } from "herdr";
 
 // Colours come from the active theme (theme()), so Modern, Mono or any other
 // theme recolours the layout. The Original hex values are the fallback.
@@ -73,6 +73,27 @@ export function elapsed(since, now = Date.now()) {
   const s = Math.max(0, Math.floor((now - since) / 1000));
   if (s < 3600) return `T+${pad2(Math.floor(s / 60))}:${pad2(s % 60)}`;
   return `T+${pad2(Math.floor(s / 3600))}h${pad2(Math.floor((s % 3600) / 60))}`;
+}
+
+// Hexagons (the kit's Hex Field and Emergency Hex), drawn in a colour.
+// kind: "" filled, "line" outline, "warn" outline with an exclamation mark.
+export const hex = (kind, size, color) =>
+  svg(`mods/evangelion/hex${kind ? "-" + kind : ""}.svg`).w(size).h(Math.round(size * 25 / 24)).text_color(color);
+
+// Sound cues, rendered from the kit's Web Audio recipes (sfx.ts) into MP3s.
+// click: a press. select: a choice changes. confirm: an action completes.
+// alert: an alarm raises. cut: a hard state change (close, zoom).
+// On by default; the footer's SFX switch turns them off for every view.
+const SFX_KEY = "eva.sfx";
+export function sfxOn() {
+  try { return localStorage.getItem(SFX_KEY) !== "off"; } catch { return true; }
+}
+export function setSfx(on) {
+  try { localStorage.setItem(SFX_KEY, on ? "on" : "off"); } catch {}
+}
+export function sfx(kind) {
+  if (!sfxOn()) return;
+  try { playSound(`mods/evangelion/sfx/${kind}.mp3`); } catch {}
 }
 
 // Drop a status glyph from an agent's terminal title.

@@ -1,9 +1,10 @@
-// Top bar: title, the shown space's tabs as switch plates, agent counts, clock.
+// Top bar: title, the shown space's tabs as switch plates, the emergency hex
+// when an agent needs you, agent counts, clock.
 
 import { div } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { spaces, agents, panes, run, openOverlay, window } from "herdr";
-import { C, F, telop, mono, kanji, state, blink, pad2 } from "./kit.js";
+import { C, F, telop, mono, kanji, state, blink, pad2, hex, sfx } from "./kit.js";
 
 const stop = (_e, cx) => cx.stop_propagation();
 
@@ -31,10 +32,11 @@ export default class Bar {
       .border(1).border_color(on ? C.amber : C.soft).bg(on ? C.amber : C.surf)
       .hover((s) => s.border_color(C.amber))
       .on_mouse_down("left", (e, cx) => { cx.stop_propagation(); if (e.click_count === 2) run("tab.rename", { id: c.id }); })
-      .on_click(() => run("tab.select", { id: c.id }))
+      .on_click(() => { if (!on) sfx("select"); run("tab.select", { id: c.id }); })
       // Right-click: the same tab menu as the default tab bar (rename, close, ...).
       .on_mouse_down("right", (_e, cx) => {
         cx.stop_propagation();
+        sfx("click");
         openOverlay({ mod: "menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: c.id, space: space?.id } } });
       })
       .child(mono(pad2(i + 1), 11, on ? C.bg : C.amber))
@@ -46,8 +48,26 @@ export default class Bar {
       })
       // The active tab gets a close button, as in the default tab bar.
       .when(on, (el) => el.child(div().id(`eva-tab-x-${c.id}`).pl(2).on_mouse_down("left", stop)
-        .on_click((_e, cx) => { cx.stop_propagation(); run("tab.close", { id: c.id }); })
+        .on_click((_e, cx) => { cx.stop_propagation(); sfx("cut"); run("tab.close", { id: c.id }); })
         .child(mono("×", 13, C.bg))));
+  }
+
+  // Emergency hex (警告板 + 警報閃光): a red warning plate that flashes on the
+  // kit's beat while any agent needs you. Click to acknowledge: it jumps to the
+  // first agent that needs you, with the kit's acknowledge cue.
+  emergency(waiting) {
+    const n = waiting.length;
+    return blink(h_flex().id("eva-emergency").flex_none().h(28).pl(4).pr(10).gap(6).items_center()
+      .bg(C.red).border(1).border_color(C.ink)
+      .on_mouse_down("left", stop)
+      .on_click(() => { sfx("confirm"); run("agent.focus", { terminal: waiting[0].address }); })
+      .child(hex("warn", 20, C.bg))
+      .child(div().flex().flex_col()
+        .child(kanji("警告", 10, C.bg))
+        .child(telop("Emergency", 9, C.bg)))
+      .child(div().w(1).h(18).bg(C.bg))
+      .child(div().font_family(F.display).text_size(22).line_height("22px").text_color(C.bg).child(pad2(n)))
+      .child(telop(n === 1 ? "Agent needs you" : "Agents need you", 11, C.bg)));
   }
 
   render() {
@@ -57,7 +77,7 @@ export default class Bar {
     const tabs = space?.tabs ?? [];
     const all = agents();
     const count = (s) => all.filter((a) => a.status === s).length;
-    const blocked = count("blocked");
+    const waiting = all.filter((a) => a.status === "blocked");
 
     const readout = (s, n) => h_flex().gap(4).items_center()
       .child(div().size(7).bg(n ? state(s).color : C.dim))
@@ -78,16 +98,13 @@ export default class Bar {
         .child(div().id("eva-tab-new").h(22).w(22).flex_none().flex().items_center().justify_center()
           .border(1).border_color(C.soft).text_color(C.amber).hover((s) => s.border_color(C.amber))
           .on_mouse_down("left", stop)
-          .on_click(() => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 }))
+          .on_click(() => { sfx("click"); openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 }); })
           .child(mono("+", 14, C.amber))))
-      // Alarm plate when an agent needs you.
-      .when(blocked > 0, (el) => el.child(blink(h_flex().flex_none().h(22).px(8).gap(6).items_center().bg(C.red)
-        .child(kanji("警報", 11, C.bg))
-        .child(telop(`${blocked} need${blocked === 1 ? "s" : ""} you`, 12, C.bg)))))
+      .when(waiting.length > 0, (el) => el.child(this.emergency(waiting)))
       // Counts and clock.
       .child(h_flex().flex_none().gap(10).items_center()
         .child(readout("working", count("working")))
-        .child(readout("blocked", blocked))
+        .child(readout("blocked", waiting.length))
         .child(readout("done", count("done")))
         .child(div().w(1).h(20).bg(C.soft))
         .child(mono(`${pad2(this.now.getHours())}:${pad2(this.now.getMinutes())}`, 16, C.amber)))

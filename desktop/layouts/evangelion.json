@@ -25,9 +25,9 @@
               "border": { "width": 1, "color": "border" },
               "focus": { "width": 1, "color": "accent" },
               "header": { "content": { "mod": "evangelion", "props": { "role": "pane" } },
-                          "height": 24, "position": "top", "reveal": "always" } } } }
+                          "height": 28, "position": "top", "reveal": "always" } } } }
       ] },
-    { "id": "foot", "type": "block", "size": { "px": 26 },
+    { "id": "foot", "type": "block", "size": { "px": 46 },
       "content": { "mod": "evangelion", "props": { "role": "foot" } } }
   ]
 }

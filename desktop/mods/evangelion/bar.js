@@ -24,7 +24,7 @@ export default class Bar {
     return lead?.name || lead?.program?.name || "Terminal";
   }
 
-  tab(c, i) {
+  tab(c, i, space) {
     const on = c.active;
     const st = c.status ? state(c.status) : null;
     return h_flex().id(`eva-tab-${c.id}`).h(22).px(8).gap(6).flex_none().items_center()
@@ -32,13 +32,22 @@ export default class Bar {
       .hover((s) => s.border_color(C.amber))
       .on_mouse_down("left", (e, cx) => { cx.stop_propagation(); if (e.click_count === 2) run("tab.rename", { id: c.id }); })
       .on_click(() => run("tab.select", { id: c.id }))
+      // Right-click: the same tab menu as the default tab bar (rename, close, ...).
+      .on_mouse_down("right", (_e, cx) => {
+        cx.stop_propagation();
+        openOverlay({ mod: "menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: c.id, space: space?.id } } });
+      })
       .child(mono(pad2(i + 1), 11, on ? C.bg : C.amber))
       .child(div().max_w(160).truncate().font_family(F.telop).font_semibold().text_size(13)
         .text_color(on ? C.bg : C.ink).child(this.label(c).toUpperCase()))
       .when(Boolean(st) && c.status !== "idle", (el) => {
         const dot = div().size(6).bg(on ? C.bg : st.color);
         return el.child(c.status === "blocked" ? blink(dot) : dot);
-      });
+      })
+      // The active tab gets a close button, as in the default tab bar.
+      .when(on, (el) => el.child(div().id(`eva-tab-x-${c.id}`).pl(2).on_mouse_down("left", stop)
+        .on_click((_e, cx) => { cx.stop_propagation(); run("tab.close", { id: c.id }); })
+        .child(mono("×", 13, C.bg))));
   }
 
   render() {
@@ -65,7 +74,7 @@ export default class Bar {
       .child(div().w(1).h(20).bg(C.soft))
       // Tabs of the shown space.
       .child(h_flex().id("eva-tabs").flex_1().min_w(0).h_full().gap(4).items_center().overflow_x_scrollbar()
-        .children(tabs.map((c, i) => this.tab(c, i)))
+        .children(tabs.map((c, i) => this.tab(c, i, space)))
         .child(div().id("eva-tab-new").h(22).w(22).flex_none().flex().items_center().justify_center()
           .border(1).border_color(C.soft).text_color(C.amber).hover((s) => s.border_color(C.amber))
           .on_mouse_down("left", stop)
